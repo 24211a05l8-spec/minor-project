@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-red: #ef4444;
+  --color-brand-blue: #3b82f6;
+  --color-dashboard-bg: #f3f4f6;
+  --color-dark-header: #1f2937;
+}
+
+@layer base {
+  body {
+    @apply bg-[var(--color-dashboard-bg)] text-gray-900 font-sans antialiased m-0 p-0;
+  }
+}
