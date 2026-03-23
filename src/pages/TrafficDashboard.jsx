@@ -3,7 +3,7 @@ import { useEmergency } from '../context/EmergencyContext';
 import { MapComponent } from '../components/MapComponent';
 import { EmergencyCard } from '../components/EmergencyCard';
 import { Timeline } from '../components/Timeline';
-import { ShieldCheck, AlertTriangle, RadioTower, Zap } from 'lucide-react';
+import { ShieldCheck, AlertTriangle, RadioTower, Zap, CheckCircle2 } from 'lucide-react';
 
 export const TrafficDashboard = () => {
     const { activeEmergencies } = useEmergency();

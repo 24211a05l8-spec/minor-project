@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react';
-import axios from 'axios';
+import api from '../services/api';
 
 const AuthContext = createContext();
 
@@ -11,49 +11,61 @@ export const AuthProvider = ({ children }) => {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        // If we have a token but no user, we might want to fetch user details
-        // For this frontend-only demo, we'll try to parse role from token or use stored user data
-        const storedUser = localStorage.getItem('user');
-        if (storedUser) {
-            setUser(JSON.parse(storedUser));
-        }
-        setLoading(false);
-    }, []);
+        const verifyUser = async () => {
+            if (token) {
+                try {
+                    const res = await api.get('/auth/profile');
+                    setUser(res.data);
+                } catch (error) {
+                    console.error('Failed to fetch user profile', error);
+                    logout();
+                }
+            }
+            setLoading(false);
+        };
+        verifyUser();
+    }, [token]);
 
     const login = async (email, password, role) => {
         try {
-            // In a real app, you'd send this to your backend
-            // const res = await axios.post('/api/auth/login', { email, password, role });
-            // const { token, user } = res.data;
+            const res = await api.post('/auth/login', { email, password });
 
-            // MOCK LOGIN FOR DEMO PURPOSES
-            const mockToken = 'mock-jwt-token-12345';
-            const mockUser = {
-                id: Math.random().toString(36).substr(2, 9),
-                name: email.split('@')[0],
-                email,
-                role
-            };
+            // Backend shouldn't normally block if role doesn't match login exactly (if multiple roles allowed),
+            // but for safety, we can strictly match or just accept what the backend says
+            const loggedUser = res.data;
+            if (role && loggedUser.role !== role) {
+                return { success: false, message: `Account exists, but role is '${loggedUser.role}', not '${role}'` };
+            }
 
-            setToken(mockToken);
-            setUser(mockUser);
-            localStorage.setItem('token', mockToken);
-            localStorage.setItem('user', JSON.stringify(mockUser));
+            setToken(loggedUser.token);
+            setUser({ id: loggedUser._id, name: loggedUser.name, email: loggedUser.email, role: loggedUser.role });
+            localStorage.setItem('token', loggedUser.token);
 
-            return { success: true, role: mockUser.role };
+            return { success: true, role: loggedUser.role };
         } catch (error) {
             console.error("Login failed", error);
+            if (!error.response) {
+                return { success: false, message: 'Unable to connect to server. Please ensure backend is running.' };
+            }
             return { success: false, message: error.response?.data?.message || 'Login failed' };
         }
     };
 
-    const register = async (name, email, password, role) => {
+    const register = async (name, email, password, role, vehicleNumber = undefined) => {
         try {
-            // Real implementation:
-            // await axios.post('/api/auth/register', { name, email, password, role });
-            return { success: true };
+            const res = await api.post('/auth/register', { name, email, password, role, vehicleNumber });
+            const loggedUser = res.data;
+
+            setToken(loggedUser.token);
+            setUser({ id: loggedUser._id, name: loggedUser.name, email: loggedUser.email, role: loggedUser.role });
+            localStorage.setItem('token', loggedUser.token);
+
+            return { success: true, role: loggedUser.role };
         } catch (error) {
             console.error("Registration failed", error);
+            if (!error.response) {
+                return { success: false, message: 'Unable to connect to server. Please ensure backend is running.' };
+            }
             return { success: false, message: error.response?.data?.message || 'Registration failed' };
         }
     };
@@ -62,7 +74,6 @@ export const AuthProvider = ({ children }) => {
         setToken(null);
         setUser(null);
         localStorage.removeItem('token');
-        localStorage.removeItem('user');
     };
 
     const value = {

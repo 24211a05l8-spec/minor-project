@@ -9,6 +9,7 @@ export const Register = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [role, setRole] = useState('ambulance');
+    const [vehicleNumber, setVehicleNumber] = useState('');
     const [error, setError] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const navigate = useNavigate();
@@ -19,7 +20,7 @@ export const Register = () => {
         setError('');
         setIsLoading(true);
 
-        const res = await register(name, email, password, role);
+        const res = await register(name, email, password, role, vehicleNumber);
 
         if (res.success) {
             navigate('/login');
@@ -94,6 +95,19 @@ export const Register = () => {
                                 <option value="hospital">Hospital Staff</option>
                             </select>
                         </div>
+                        {role === 'ambulance' && (
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Vehicle Number</label>
+                                <input
+                                    type="text"
+                                    required
+                                    className="appearance-none relative block w-full px-4 py-3 border border-gray-300 placeholder-gray-400 text-gray-900 rounded-lg focus:outline-none focus:ring-brand-blue focus:border-brand-blue sm:text-sm bg-gray-50 transition-colors"
+                                    placeholder="TS 09 AB 1234"
+                                    value={vehicleNumber}
+                                    onChange={(e) => setVehicleNumber(e.target.value)}
+                                />
+                            </div>
+                        )}
                     </div>
 
                     <div>

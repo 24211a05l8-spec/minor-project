@@ -1,69 +1,54 @@
-class LocalMockSocketService {
+import { io } from 'socket.io-client';
+
+const URL = import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace('/api', '') : 'http://localhost:5000';
+
+class SocketService {
     constructor() {
-        this.channel = new BroadcastChannel('green_corridor_sync');
-        this.callbacks = {};
-
-        this.channel.onmessage = (event) => {
-            const { type, data } = event.data;
-            this._triggerLocal(type, data);
-        };
-    }
-
-    _triggerLocal(type, data) {
-        if (this.callbacks[type]) {
-            this.callbacks[type].forEach(cb => cb(data));
-        }
+        this.socket = null;
     }
 
     connect() {
-        return this;
+        if (!this.socket) {
+            this.socket = io(URL, {
+                transports: ['websocket'],
+                autoConnect: true,
+            });
+
+            this.socket.on('connect', () => {
+                console.log('Connected to socket server:', this.socket.id);
+            });
+
+            this.socket.on('disconnect', () => {
+                console.log('Disconnected from socket server');
+            });
+        }
+        return this.socket;
     }
 
-    disconnect() { }
+    disconnect() {
+        if (this.socket) {
+            this.socket.disconnect();
+            this.socket = null;
+        }
+    }
 
     emit(event, data) {
-        let broadcastType = event;
-
-        // Mock backend transformations & state persistence
-        if (event === 'startEmergency') {
-            broadcastType = 'newEmergency';
-            const existing = this.getInitialState();
-            existing.push(data);
-            localStorage.setItem('mock_active_emergencies', JSON.stringify(existing));
-        } else if (event === 'locationUpdate') {
-            const existing = this.getInitialState();
-            const updated = existing.map(e => e.id === data.id ? { ...e, location: data.location } : e);
-            localStorage.setItem('mock_active_emergencies', JSON.stringify(updated));
-        } else if (event === 'emergencyCompleted') {
-            const existing = this.getInitialState();
-            const updated = existing.filter(e => e.id !== data.id);
-            localStorage.setItem('mock_active_emergencies', JSON.stringify(updated));
-        }
-
-        // Broadcast to other tabs entirely
-        this.channel.postMessage({ type: broadcastType, data });
-        // Optionally trigger locally. The EmergencyContext currently expects newEmergency to be triggered.
-        if (broadcastType !== event) {
-            this._triggerLocal(broadcastType, data);
+        if (this.socket) {
+            this.socket.emit(event, data);
         }
     }
 
     on(event, callback) {
-        if (!this.callbacks[event]) this.callbacks[event] = [];
-        this.callbacks[event].push(callback);
+        if (this.socket) {
+            this.socket.on(event, callback);
+        }
     }
 
-    off(event) {
-        this.callbacks[event] = [];
-    }
-
-    getInitialState() {
-        try {
-            return JSON.parse(localStorage.getItem('mock_active_emergencies') || '[]');
-        } catch (e) {
-            return [];
+    off(event, callback) {
+        if (this.socket) {
+            this.socket.off(event, callback);
         }
     }
 }
 
-export const socketService = new LocalMockSocketService();
+export const socketService = new SocketService();
