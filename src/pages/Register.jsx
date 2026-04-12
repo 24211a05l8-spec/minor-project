@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { AlertMessage } from '../components/AlertMessage';
-import { UserPlus } from 'lucide-react';
+import { Mail, Lock, User, UserCheck, Truck, ArrowRight, Activity } from 'lucide-react';
+import doctorIllustration from '../assets/doctor-illustration.png';
 
 export const Register = () => {
     const [name, setName] = useState('');
@@ -32,103 +33,142 @@ export const Register = () => {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-            <div className="max-w-md w-full space-y-8 bg-white p-8 rounded-2xl shadow-xl border border-gray-100">
-                <div>
-                    <div className="mx-auto h-16 w-16 bg-brand-blue rounded-full flex items-center justify-center shadow-lg">
-                        <UserPlus className="h-8 w-8 text-white" />
+        <div className="min-h-screen bg-white flex flex-col items-center justify-start py-8 px-6 font-['Outfit']">
+            {/* Header Section */}
+            <div className="w-full max-w-md text-center mb-6">
+                <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
+                    Create <span className="text-brand-blue">Account</span>
+                </h1>
+                <p className="text-slate-400 text-sm mt-2 max-w-[250px] mx-auto leading-relaxed">
+                    Welcome to the digital emergency response network for you and your family.
+                </p>
+            </div>
+
+            {/* Illustration Section */}
+            <div className="relative w-full max-w-[280px] mb-8 animate-fade-in">
+                <img 
+                    src={doctorIllustration} 
+                    alt="Medical Doctor" 
+                    className="w-full h-auto drop-shadow-2xl"
+                />
+                {/* Visual indicator dots like in the photo */}
+                <div className="flex justify-center gap-1.5 mt-4">
+                    <div className="w-1.5 h-1.5 rounded-full bg-slate-200" />
+                    <div className="w-4 h-1.5 rounded-full bg-brand-blue" />
+                    <div className="w-1.5 h-1.5 rounded-full bg-slate-200" />
+                </div>
+            </div>
+
+            {/* Register Form */}
+            <form className="w-full max-w-md space-y-4" onSubmit={handleSubmit}>
+                {error && <AlertMessage type="error" message={error} />}
+
+                <div className="relative group">
+                    <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none text-slate-400 group-focus-within:text-brand-blue transition-colors">
+                        <User className="w-5 h-5" />
                     </div>
-                    <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900 tracking-tight">
-                        Create Account
-                    </h2>
-                    <p className="mt-2 text-center text-sm text-gray-600">
-                        Join the Green Corridor network
-                    </p>
+                    <input
+                        type="text"
+                        required
+                        className="block w-full pl-12 pr-5 py-4 bg-slate-50 border border-slate-100 text-slate-900 rounded-full focus:outline-none focus:ring-4 focus:ring-brand-blue/5 focus:border-brand-blue/30 focus:bg-white transition-all text-sm font-medium placeholder:text-slate-300"
+                        placeholder="Full Name"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                    />
                 </div>
 
-                <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-                    {error && <AlertMessage type="error" message={error} />}
+                <div className="relative group">
+                    <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none text-slate-400 group-focus-within:text-brand-blue transition-colors">
+                        <Mail className="w-5 h-5" />
+                    </div>
+                    <input
+                        type="email"
+                        required
+                        className="block w-full pl-12 pr-5 py-4 bg-slate-50 border border-slate-100 text-slate-900 rounded-full focus:outline-none focus:ring-4 focus:ring-brand-blue/5 focus:border-brand-blue/30 focus:bg-white transition-all text-sm font-medium placeholder:text-slate-300"
+                        placeholder="Email Address"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                    />
+                </div>
 
-                    <div className="rounded-md shadow-sm space-y-4">
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                <div className="relative group">
+                    <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none text-slate-400 group-focus-within:text-brand-blue transition-colors">
+                        <Lock className="w-5 h-5" />
+                    </div>
+                    <input
+                        type="password"
+                        required
+                        className="block w-full pl-12 pr-5 py-4 bg-slate-50 border border-slate-100 text-slate-900 rounded-full focus:outline-none focus:ring-4 focus:ring-brand-blue/5 focus:border-brand-blue/30 focus:bg-white transition-all text-sm font-medium placeholder:text-slate-300"
+                        placeholder="Password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                    />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                    <div className="relative group">
+                        <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none text-slate-400 group-focus-within:text-brand-blue transition-colors">
+                            <UserCheck className="w-5 h-5" />
+                        </div>
+                        <select
+                            className="appearance-none block w-full pl-12 pr-5 py-4 bg-slate-50 border border-slate-100 text-slate-900 rounded-full focus:outline-none focus:ring-4 focus:ring-brand-blue/5 focus:border-brand-blue/30 focus:bg-white transition-all text-sm font-bold cursor-pointer"
+                            value={role}
+                            onChange={(e) => setRole(e.target.value)}
+                        >
+                            <option value="ambulance">Driver</option>
+                            <option value="traffic">Traffic</option>
+                            <option value="hospital">Hospital</option>
+                        </select>
+                    </div>
+
+                    {role === 'ambulance' ? (
+                        <div className="relative group">
+                            <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none text-slate-400 group-focus-within:text-brand-blue transition-colors">
+                                <Truck className="w-5 h-5" />
+                            </div>
                             <input
                                 type="text"
                                 required
-                                className="appearance-none relative block w-full px-4 py-3 border border-gray-300 placeholder-gray-400 text-gray-900 rounded-lg focus:outline-none focus:ring-brand-blue focus:border-brand-blue sm:text-sm bg-gray-50 transition-colors"
-                                placeholder="John Doe"
-                                value={name}
-                                onChange={(e) => setName(e.target.value)}
+                                className="block w-full pl-12 pr-5 py-4 bg-slate-50 border border-slate-100 text-slate-900 rounded-full focus:outline-none focus:ring-4 focus:ring-brand-blue/5 focus:border-brand-blue/30 focus:bg-white transition-all text-sm font-bold placeholder:text-slate-300"
+                                placeholder="ID Number"
+                                value={vehicleNumber}
+                                onChange={(e) => setVehicleNumber(e.target.value)}
                             />
                         </div>
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Email address</label>
-                            <input
-                                type="email"
-                                required
-                                className="appearance-none relative block w-full px-4 py-3 border border-gray-300 placeholder-gray-400 text-gray-900 rounded-lg focus:outline-none focus:ring-brand-blue focus:border-brand-blue sm:text-sm bg-gray-50 transition-colors"
-                                placeholder="john@example.com"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                            />
+                    ) : (
+                        <div className="flex items-center justify-center p-4 bg-slate-50 rounded-full border border-slate-100">
+                             <span className="text-[10px] uppercase font-bold text-slate-400">System Ready</span>
                         </div>
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
-                            <input
-                                type="password"
-                                required
-                                className="appearance-none relative block w-full px-4 py-3 border border-gray-300 placeholder-gray-400 text-gray-900 rounded-lg focus:outline-none focus:ring-brand-blue focus:border-brand-blue sm:text-sm bg-gray-50 transition-colors"
-                                placeholder="••••••••"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                            />
-                        </div>
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Select Role</label>
-                            <select
-                                className="appearance-none relative block w-full px-4 py-3 border border-gray-300 text-gray-900 rounded-lg focus:outline-none focus:ring-brand-blue focus:border-brand-blue sm:text-sm bg-gray-50 transition-colors cursor-pointer"
-                                value={role}
-                                onChange={(e) => setRole(e.target.value)}
-                            >
-                                <option value="ambulance">Ambulance Driver</option>
-                                <option value="traffic">Traffic Police</option>
-                                <option value="hospital">Hospital Staff</option>
-                            </select>
-                        </div>
-                        {role === 'ambulance' && (
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Vehicle Number</label>
-                                <input
-                                    type="text"
-                                    required
-                                    className="appearance-none relative block w-full px-4 py-3 border border-gray-300 placeholder-gray-400 text-gray-900 rounded-lg focus:outline-none focus:ring-brand-blue focus:border-brand-blue sm:text-sm bg-gray-50 transition-colors"
-                                    placeholder="TS 09 AB 1234"
-                                    value={vehicleNumber}
-                                    onChange={(e) => setVehicleNumber(e.target.value)}
-                                />
-                            </div>
+                    )}
+                </div>
+
+                {/* Main Action Button */}
+                <div className="pt-4">
+                    <button
+                        type="submit"
+                        disabled={isLoading}
+                        className={`w-full flex justify-center items-center py-5 px-6 rounded-full text-white bg-brand-blue hover:bg-brand-blue-dark shadow-2xl shadow-brand-blue/30 transform active:scale-[0.98] transition-all text-base font-extrabold ${isLoading ? 'opacity-70 cursor-not-allowed grayscale' : ''}`}
+                    >
+                        {isLoading ? (
+                            <Activity className="w-6 h-6 animate-spin" />
+                        ) : (
+                            <>
+                                Get Started
+                                <ArrowRight className="w-5 h-5 ml-2" />
+                            </>
                         )}
-                    </div>
+                    </button>
+                </div>
 
-                    <div>
-                        <button
-                            type="submit"
-                            disabled={isLoading}
-                            className={`group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-brand-blue hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-blue shadow-md transition-all ${isLoading ? 'opacity-70 cursor-not-allowed' : ''
-                                }`}
-                        >
-                            {isLoading ? 'Registering...' : 'Register'}
-                        </button>
-                    </div>
-
-                    <div className="text-center mt-4">
-                        <span className="text-sm text-gray-600">Already have an account? </span>
-                        <Link to="/login" className="text-sm font-medium text-brand-blue hover:text-blue-500 transition-colors">
+                <div className="text-center pt-4">
+                    <p className="text-sm text-slate-400 font-medium tracking-tight">
+                        Already part of the network?{' '}
+                        <Link to="/login" className="text-brand-blue font-bold hover:text-brand-blue-dark">
                             Sign in
                         </Link>
-                    </div>
-                </form>
-            </div>
+                    </p>
+                </div>
+            </form>
         </div>
     );
 };

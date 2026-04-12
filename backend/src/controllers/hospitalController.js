@@ -8,9 +8,29 @@ export const getHospitalAlerts = async (req, res) => {
         const alerts = await HospitalAlert.find({ hospital: req.user._id, status: { $ne: 'arrived' } })
             .populate({
                 path: 'emergency',
-                populate: { path: 'ambulance' }
+                populate: { path: 'ambulance', populate: { path: 'driver', select: 'name' } }
             });
-        res.json(alerts);
+
+        // Enrich with flat fields for frontend
+        const enriched = alerts.map(alert => {
+            const em = alert.emergency;
+            return {
+                ...alert.toObject(),
+                emergency: em ? {
+                    ...em.toObject(),
+                    driverName: em.ambulance?.driver?.name || 'Unknown Driver',
+                    type: em.type,
+                    patientCondition: em.patientDetails?.condition || 'Unknown',
+                    priority: em.patientDetails?.condition === 'Critical' ? 'High' : 'Medium',
+                    location: em.ambulance?.currentLocation
+                        ? { lat: em.ambulance.currentLocation.latitude, lng: em.ambulance.currentLocation.longitude }
+                        : { lat: em.originLocation?.latitude, lng: em.originLocation?.longitude },
+                    destination: { lat: em.targetLocation?.latitude, lng: em.targetLocation?.longitude },
+                } : null,
+            };
+        });
+
+        res.json(enriched);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }

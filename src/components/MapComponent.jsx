@@ -34,10 +34,17 @@ const MapController = ({ center, routePoints, zoom, triggerCenter }) => {
             // Fit bounds to route
             const bounds = L.latLngBounds(routePoints);
             map.fitBounds(bounds, { padding: [50, 50] });
-        } else if (center) {
+        } else if (center && typeof center.lat === 'number' && typeof center.lng === 'number') {
             // Just center the map
-            map.setView([center.lat, center.lng], map.getZoom() || zoom);
+            const currentZoom = map.getZoom();
+            // If we are following an ambulance, ensure a decent zoom level
+            map.setView([center.lat, center.lng], currentZoom < 14 ? 15 : currentZoom);
         }
+        
+        // Fix for common Leaflet "grey/blue screen" when rendered in flex items
+        setTimeout(() => {
+            map.invalidateSize();
+        }, 350);
     }, [center, routePoints, map, zoom, triggerCenter]);
 
     return null;
@@ -83,7 +90,9 @@ export const MapComponent = ({
     center = { lat: 20.5937, lng: 78.9629 }, // Default to India
     zoom = 12,
     markers = [], // Array of { id, position, icon, title }
-    origin = null,
+    origin = null, // The moving point (Ambulance icon)
+    routeOrigin = null, // The fixed start point of the route line
+    staticPath = null, // Pre-synced path coordinates
     destination = null,
     showDirections = false,
     setRouteDetails = () => { },
@@ -95,8 +104,16 @@ export const MapComponent = ({
 
     // Fetch directions from OSRM (Open Source Routing Machine)
     useEffect(() => {
+        // If we have a static path from the server, use it and skip OSRM
+        if (staticPath && staticPath.length > 0) {
+            setRoutePoints(staticPath);
+            onRouteCalculated(staticPath);
+            return;
+        }
+
         const fetchRoute = async () => {
-            if (!origin || !destination || !showDirections) {
+            const startPoint = routeOrigin || origin;
+            if (!startPoint || !destination || !showDirections) {
                 setRoutePoints([]);
                 return;
             }
@@ -104,7 +121,7 @@ export const MapComponent = ({
             setIsLoadingRoute(true);
             try {
                 // OSRM expects coordinates in lng,lat format
-                const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${destination.lng},${destination.lat}?overview=full&geometries=geojson`;
+                const url = `https://router.project-osrm.org/route/v1/driving/${startPoint.lng},${startPoint.lat};${destination.lng},${destination.lat}?overview=full&geometries=geojson`;
 
                 const response = await axios.get(url);
 
@@ -139,24 +156,25 @@ export const MapComponent = ({
             }
         };
 
-        // Add a slight debounce to avoid hammering the free OSRM API 
         const timeoutId = setTimeout(() => {
             fetchRoute();
         }, 300);
 
         return () => clearTimeout(timeoutId);
-    }, [origin, destination, showDirections]); // Removed setRouteDetails/onRouteCalculated from deps to prevent infinite loops
+    }, [origin, routeOrigin, destination, showDirections, staticPath]); // Removed setRouteDetails/onRouteCalculated from deps to prevent infinite loops
 
     const handleCenterClick = () => {
         setTriggerCenter(prev => prev + 1);
-        // Force re-center by updating state
     };
 
-    // Determine initial center
-    const mapCenter = origin ? [origin.lat, origin.lng] : [center.lat, center.lng];
+    // Determine initial center with deep sanity check
+    const isValidCoord = (c) => c && typeof c.lat === 'number' && typeof c.lng === 'number' && !isNaN(c.lat);
+    const safeOrigin = isValidCoord(origin) ? origin : null;
+    const safeCenter = isValidCoord(center) ? center : { lat: 20.5937, lng: 78.9629 };
+    const mapCenter = safeOrigin ? [safeOrigin.lat, safeOrigin.lng] : [safeCenter.lat, safeCenter.lng];
 
     return (
-        <div className="w-full h-full rounded-xl overflow-hidden shadow-inner border border-gray-200 relative z-0">
+        <div className="w-full h-full rounded-xl overflow-hidden shadow-inner border border-gray-200 relative z-0 min-h-[300px]">
             <MapContainer
                 center={mapCenter}
                 zoom={zoom}
@@ -172,7 +190,7 @@ export const MapComponent = ({
 
                 <MapController
                     center={origin || center}
-                    routePoints={showDirections ? routePoints : null}
+                    routePoints={routePoints}
                     zoom={zoom}
                     triggerCenter={triggerCenter}
                 />
@@ -194,11 +212,11 @@ export const MapComponent = ({
                 )}
 
                 {/* Render standalone markers */}
-                {(!showDirections || routePoints.length === 0) && markers.map((marker) => (
+                {markers.map((marker) => (
                     <Marker
                         key={marker.id}
                         position={[marker.position.lat, marker.position.lng]}
-                        icon={marker.id === 'ambulance' || marker.id.startsWith('Incoming') ? ambulanceIcon : new L.Icon.Default()}
+                        icon={marker.id === 'ambulance' || marker.id.startsWith('ambulance') || marker.id.startsWith('Incoming') ? ambulanceIcon : new L.Icon.Default()}
                     >
                         {marker.title && (
                             <Popup>{marker.title}</Popup>

@@ -1,0 +1,1 @@
+{"Status":0,"TC":false,"RD":true,"RA":true,"AD":false,"CD":false,"Question":[{"name":"cluster0-shard-00-00.pxgdsli.mongodb.net.","type":1}],"Authority":[{"name":"mongodb.net.","type":6,"TTL":60,"data":"ns-761.awsdns-31.net. awsdns-hostmaster.amazon.com. 1 7200 900 1209600 60"}],"Comment":"Response from 205.251.194.249."}

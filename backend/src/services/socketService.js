@@ -12,7 +12,7 @@ export const initSocket = (io) => {
         // Ambulance sends location update
         socket.on('updateLocation', (data) => {
             // Broadcast to traffic and hospital rooms, or specific emergency subscribers
-            io.to('traffic_authorities').to('hospitals').emit('locationUpdate', data);
+            io.to('traffic_authorities').to('hospitals').emit('ambulanceLocationUpdate', data);
         });
 
         socket.on('disconnect', () => {

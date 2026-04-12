@@ -9,7 +9,7 @@ const emergencyRequestSchema = new mongoose.Schema(
         },
         type: {
             type: String,
-            enum: ['Cardiac', 'Trauma', 'Organ Transport', 'General'],
+            enum: ['Cardiac', 'Trauma', 'Organ Transport', 'General', 'Heart Attack', 'Stroke', 'Accident'],
             required: true,
         },
         patientDetails: {
@@ -22,9 +22,17 @@ const emergencyRequestSchema = new mongoose.Schema(
             address: { type: String },
         },
         targetHospital: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: 'User', // Hospital role user
+            // Accepts either a MongoDB ObjectId (registered hospital user) or an OSM string ID
+            type: mongoose.Schema.Types.Mixed,
             required: true,
+        },
+        targetHospitalName: {
+            type: String,
+            default: 'Unknown Hospital',
+        },
+        targetLocation: {
+            latitude: { type: Number, required: true },
+            longitude: { type: Number, required: true },
         },
         routeGeometry: {
             type: String, // Encoded polyline or coordinate array JSON string

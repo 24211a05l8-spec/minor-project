@@ -3,8 +3,8 @@ import mongoose from 'mongoose';
 const hospitalAlertSchema = new mongoose.Schema(
     {
         hospital: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: 'User', // Hospital role User
+            // Accepts either a MongoDB ObjectId (registered hospital user) or an OSM string ID
+            type: mongoose.Schema.Types.Mixed,
             required: true,
         },
         emergency: {
