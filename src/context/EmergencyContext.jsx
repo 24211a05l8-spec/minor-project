@@ -21,13 +21,15 @@ export const EmergencyProvider = ({ children }) => {
 
         // Join the room based on role
         if (user?.role === 'hospital') {
-            socket.emit('joinRoom', `hospital_${user.id}`);
+            socket.emit('joinRoom', `hospital_${user.id || user._id}`);
             socket.emit('joinRoom', 'hospitals');
         } else if (user?.role === 'traffic') {
             socket.emit('joinRoom', 'traffic_authorities');
+            socket.emit('joinRoom', 'traffic'); // Added for broader compatibility
         } else if (user?.role === 'ambulance') {
-            socket.emit('joinRoom', `ambulance_${user.id}`);
+            socket.emit('joinRoom', `ambulance_${user.id || user._id}`);
         }
+
 
         // --- Bootstrap Initial State ---
         const fetchInitialState = async () => {
@@ -169,7 +171,8 @@ export const EmergencyProvider = ({ children }) => {
             socket.off('ambulanceArrived');
             socketService.disconnect();
         };
-    }, [isAuthenticated, user]);
+    }, [isAuthenticated, user?.id, user?._id, user?.role]);
+
 
     // Role-specific APIs
     const fetchHospitalAlerts = async () => {

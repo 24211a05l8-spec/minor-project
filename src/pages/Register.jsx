@@ -118,6 +118,7 @@ export const Register = () => {
                             <option value="ambulance">Driver</option>
                             <option value="traffic">Traffic</option>
                             <option value="hospital">Hospital</option>
+                            <option value="admin">System Admin</option>
                         </select>
                     </div>
 

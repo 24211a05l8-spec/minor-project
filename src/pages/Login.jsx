@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { AlertMessage } from '../components/AlertMessage';
-import { Mail, Lock, LogIn, Activity, Ambulance, TrafficCone, Hospital } from 'lucide-react';
+import { Mail, Lock, LogIn, Activity, Ambulance, TrafficCone, Hospital, ShieldCheck } from 'lucide-react';
 
 /* ── ECG heartbeat SVG animation ───────────────── */
 const ECGLine = () => (
@@ -49,6 +49,7 @@ const ROLES = [
     { id: 'ambulance', label: 'Ambulance', Icon: Ambulance },
     { id: 'traffic',   label: 'Traffic',   Icon: TrafficCone },
     { id: 'hospital',  label: 'Hospital',  Icon: Hospital },
+    { id: 'admin',     label: 'Admin',     Icon: ShieldCheck },
 ];
 
 export const Login = () => {
@@ -69,6 +70,7 @@ export const Login = () => {
             if (res.role === 'ambulance') navigate('/ambulance');
             else if (res.role === 'traffic')   navigate('/traffic');
             else if (res.role === 'hospital')  navigate('/hospital');
+            else if (res.role === 'admin')     navigate('/admin');
         } else {
             setError(res.message);
         }

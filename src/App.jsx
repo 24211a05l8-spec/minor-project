@@ -10,6 +10,8 @@ import { AmbulanceDashboard } from './pages/AmbulanceDashboard';
 import { TrafficDashboard } from './pages/TrafficDashboard';
 import { HospitalDashboard } from './pages/HospitalDashboard';
 import { Analytics } from './pages/Analytics';
+import DriverRegistration from './pages/driver/DriverRegistration';
+import AdminPortal from './pages/admin/AdminPortal';
 
 function App() {
   return (
@@ -19,7 +21,8 @@ function App() {
           <Routes>
             {/* Public Routes */}
             <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
+            <Route path="/register" element={<DriverRegistration />} />
+            <Route path="/driver/status" element={<DriverRegistration />} />
 
             {/* Direct root to appropriate dashboard or login */}
             <Route path="/" element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>} />
@@ -56,6 +59,12 @@ function App() {
               } />
 
             </Route>
+
+            <Route path="/admin" element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <AdminPortal />
+              </ProtectedRoute>
+            } />
 
             {/* Global Catch-all */}
             <Route path="*" element={<Navigate to="/login" replace />} />

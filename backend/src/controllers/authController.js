@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import User from '../models/User.js';
 import Ambulance from '../models/Ambulance.js';
+import OTP from '../models/OTP.js';
 import generateToken from '../utils/generateToken.js';
 
 // @desc    Register a new user
@@ -101,3 +102,59 @@ export const getUserProfile = async (req, res) => {
         res.status(500).json({ message: error.message });
     }
 };
+
+// @desc    Send OTP to phone
+// @route   POST /api/auth/send-otp
+// @access  Public
+export const sendOTP = async (req, res) => {
+    const { phone } = req.body;
+
+    if (!phone) {
+        return res.status(400).json({ message: 'Phone number is required' });
+    }
+
+    try {
+        // Generate 6-digit OTP
+        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+
+        // Save OTP to DB
+        await OTP.findOneAndUpdate(
+            { phone },
+            { otp, createdAt: Date.now() },
+            { upsert: true, new: true }
+        );
+
+        // Mock send OTP
+        console.log(`[OTP] Send ${otp} to ${phone}`);
+
+        res.status(200).json({ message: 'OTP sent successfully (Check server logs)' });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+// @desc    Verify OTP
+// @route   POST /api/auth/verify-otp
+// @access  Public
+export const verifyOTP = async (req, res) => {
+    const { phone, otp } = req.body;
+
+    if (!phone || !otp) {
+        return res.status(400).json({ message: 'Phone and OTP are required' });
+    }
+
+    try {
+        const otpRecord = await OTP.findOne({ phone, otp });
+
+        if (otpRecord) {
+            // Delete OTP after verification
+            await OTP.deleteOne({ _id: otpRecord._id });
+            res.status(200).json({ verified: true });
+        } else {
+            res.status(400).json({ verified: false, message: 'Invalid or expired OTP' });
+        }
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+

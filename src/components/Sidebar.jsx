@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { Activity, Map, LayoutDashboard, Settings, PieChart, X } from 'lucide-react';
+import { Activity, Map, LayoutDashboard, Settings, PieChart, X, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export const Sidebar = ({ isOpen, onClose }) => {
@@ -18,6 +18,10 @@ export const Sidebar = ({ isOpen, onClose }) => {
         hospital: [
             { name: 'Incoming ER', path: '/hospital',  icon: <Activity className="w-4 h-4" /> },
             { name: 'Analytics',   path: '/analytics', icon: <PieChart className="w-4 h-4" /> },
+        ],
+        admin: [
+            { name: 'System Admin', path: '/admin', icon: <ShieldCheck className="w-4 h-4" /> },
+            { name: 'Analytics', path: '/analytics', icon: <PieChart className="w-4 h-4" /> },
         ],
     };
 

@@ -6,6 +6,11 @@ import dotenv from 'dotenv';
 import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
 import dns from 'dns';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 // Import Modular Routes
 import authRoutes from './src/routes/authRoutes.js';
@@ -14,6 +19,10 @@ import hospitalRoutes from './src/routes/hospitalRoutes.js';
 import trafficRoutes from './src/routes/trafficRoutes.js';
 import dashboardRoutes from './src/routes/dashboardRoutes.js';
 import routingRoutes from './src/routes/routingRoutes.js';
+import driverRoutes from './src/routes/driverRoutes.js';
+import adminRoutes from './src/routes/adminRoutes.js';
+import { initSocket } from './src/services/socketService.js';
+
 
 dotenv.config();
 
@@ -21,13 +30,18 @@ const app = express();
 const httpServer = createServer(app);
 const io = new Server(httpServer, {
   cors: {
-    origin: '*',
-    methods: ['GET', 'POST'],
+    origin: ["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:3000"],
+    methods: ["GET", "POST"],
+    credentials: true
   },
 });
 
+
 app.use(cors());
 app.use(express.json());
+
+// Serve static files from the uploads directory
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // MongoDB Connection
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/gogreen';
@@ -48,14 +62,18 @@ const customLookup = (hostname, options, callback) => {
 };
 
 mongoose.connect(MONGO_URI, { 
-    serverSelectionTimeoutMS: 15000,
+    serverSelectionTimeoutMS: 30000,
+    socketTimeoutMS: 45000,
     family: 4,
     lookup: customLookup
 })
   .then(() => console.log('✅ MongoDB Connected'))
   .catch(err => {
     console.error('❌ MongoDB Connection Error:', err.message);
-    console.error('Check your IP whitelist in MongoDB Atlas and the MONGO_URI in .env');
+    if (err.message.includes('timeout')) {
+        console.error('Connection timed out. Trying a longer timeout or checking network speed might help.');
+    }
+    console.error('Verify your IP whitelist in MongoDB Atlas and the MONGO_URI in .env');
   });
 
 // Routes
@@ -65,75 +83,36 @@ app.use('/api/hospital', hospitalRoutes);
 app.use('/api/traffic', trafficRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/routing', routingRoutes);
+app.use('/api/drivers', driverRoutes);
+app.use('/api/admin', adminRoutes);
 
-app.get('/', (req, res) => {
-  res.send('GoGreen API is running...');
+// Global Error Handler
+app.use((err, req, res, next) => {
+    console.error('❌ Global Error Handler:', err.stack);
+    res.status(500).json({
+        message: err.message || 'Internal Server Error',
+        error: process.env.NODE_ENV === 'development' ? err : {}
+    });
+});
+
+// Process-level crash protection
+process.on('uncaughtException', (err) => {
+    console.error('🔥 UNCAUGHT EXCEPTION! Shutting down...', err.name, err.message);
+    console.error(err.stack);
+    // Ideally, perform graceful shutdown here
+    process.exit(1);
+});
+
+process.on('unhandledRejection', (err) => {
+    console.error('💥 UNHANDLED REJECTION! Shutting down...', err.name, err.message);
+    console.error(err.stack);
+    // Ideally, perform graceful shutdown here
+    process.exit(1);
 });
 
 // --- Socket.io Logic ---
-const activeMissions = new Map();
+initSocket(io);
 
-io.on('connection', (socket) => {
-  console.log('🔌 New Client Connected:', socket.id);
-
-  socket.on('JOIN_CHANNEL', (role) => {
-    socket.join(role);
-    console.log(`👤 Socket ${socket.id} joined ${role} channel`);
-  });
-
-  socket.on('START_MISSION', (missionData) => {
-    const missionId = `MISS-${Date.now()}`;
-    const mission = { ...missionData, id: missionId, status: 'ACTIVE', startTime: new Date() };
-    activeMissions.set(missionId, mission);
-    
-    // Broadcast to police and hospitals
-    io.emit('MISSION_UPDATED', mission);
-    console.log('🚑 Mission Started:', missionId);
-  });
-
-  socket.on('ACTIVATE_CORRIDOR', (missionId) => {
-    if (activeMissions.has(missionId)) {
-      const mission = activeMissions.get(missionId);
-      mission.corridorActive = true;
-      activeMissions.set(missionId, mission);
-      io.emit('MISSION_UPDATED', mission);
-      console.log('🟢 Green Corridor Activated for:', missionId);
-    }
-  });
-
-  socket.on('UPDATE_LOCATION', ({ missionId, location }) => {
-    if (activeMissions.has(missionId)) {
-      const mission = activeMissions.get(missionId);
-      mission.currentLocation = location;
-      activeMissions.set(missionId, mission);
-      io.to('traffic').to('hospital').emit('LOCATION_SYNC', { missionId, location });
-    }
-  });
-
-  socket.on('UPDATE_VITALS', ({ missionId, vitals }) => {
-    if (activeMissions.has(missionId)) {
-      const mission = activeMissions.get(missionId);
-      mission.vitals = vitals;
-      activeMissions.set(missionId, mission);
-      io.to('hospital').emit('VITALS_UPDATE', { missionId, vitals });
-    }
-  });
-
-  socket.on('COMPLETE_MISSION', (missionId) => {
-    if (activeMissions.has(missionId)) {
-      const mission = activeMissions.get(missionId);
-      mission.status = 'COMPLETED';
-      mission.endTime = new Date();
-      io.emit('MISSION_UPDATED', mission);
-      activeMissions.delete(missionId);
-      console.log('🏁 Mission Completed:', missionId);
-    }
-  });
-
-  socket.on('disconnect', () => {
-    console.log('🔌 Client Disconnected:', socket.id);
-  });
-});
 
 const PORT = 5000;
 httpServer.listen(PORT, () => {
